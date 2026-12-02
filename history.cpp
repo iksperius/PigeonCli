@@ -7,8 +7,10 @@
 #include <deque>
 #include <filesystem>
 #include <fstream>
+#include <optional>
 
 #include "ansi_esc_helper.h"
+#include "debug.h"
 #include "terminal.h"
 
 static unsigned int index = 0;
@@ -18,62 +20,70 @@ std::ofstream outfile;
 std::ifstream infile;
 static std::deque<std::string> history_list;
 namespace history {
-    void display() {
+    std::string display() {
         ansi::move_cursor(ansi::SAVE);
         ansi::beginning_of_line();
         std::cout<<">"<<std::flush;
-        // history_list.clear();
-        // std::string line;
-        // if (infile.is_open()) {
-        //     while (std::getline(infile, line)) {
-        //         history_list.push_front(line);
-        //     }
-        // }
+        history_list.clear();
+        sync_file();
+
         size_t cmd_pos = get_cmd_pos();
-        size_t prompt_len = 0;
+        size_t prompt_len = 1;
         winsize ws = get_ws();
+        ansi::clear_from_cur_pos();
+        std::string cmd;
         for (size_t i = 0; i < history_list[index].length(); i++) {
             if (i != cmd_pos && (prompt_len + i) % ws.ws_col == 0) {
                 ansi::move_line(ansi::DOWN);
             }
             prompt_len += 1;
+            cmd+=history_list[index][i];
             std::cout << history_list[index][i];
         }
         ansi::move_cursor(ansi::LOAD);
+        return cmd;
     };
     void reset() {
         index = 0;
         history_list.clear();
     };
-    void next() {
+    std::optional<std::string> next() {
+        debug::show_var(7,history_list.size(),"history size");
         if (index < history_list.size()) {
-            display();
             index++;
+            return display();
         }
-        // history_list.pop_front();
+        return std::nullopt;
     };
-    void previous() {
+    std::optional<std::string> previous() {
+        debug::show_var(7,history_list.size(),"history size");
         if (index > 1) {
-            display();
             index--;
+            return display();
         }
+        return std::nullopt;
     };
-    void open_read() {
+
+    void sync_file() {
+
         //loading file to map
         char *home = getenv("HOME");
         if (home == nullptr) {
             std::cout << "Can't open file" << std::endl;
         }
-        temp_file_location = static_cast<std::string>(home) + "/.config/PigeonCli/saved_history.tmp";
+        temp_file_location = static_cast<std::string>(home) + "/.config/PigeonCli/saved_history";
         infile.open(temp_file_location.c_str());
-    }
-    void close() {
+        std::string line;
+        if (infile.is_open()) {
+            while (std::getline(infile, line)) {
+                history_list.push_front(line);
+            }
+        }
         infile.close();
-    }
-    void sync_file() {
     }
     void save(const std::string& line){
         // history_list.pop_front();
+        debug::show_var(6,index,"index");
         char *home = getenv("HOME");
         if (home == nullptr) {
             std::cout << "Can't open file" << std::endl;

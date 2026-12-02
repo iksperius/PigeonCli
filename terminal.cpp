@@ -14,7 +14,7 @@
 
 //constructor disabling echo and canonical mode
 terminal_raw_mode::terminal_raw_mode() {
-    history::open_read();
+    history::sync_file();
     //gets current console attributes
     tcgetattr(STDIN_FILENO, &orig_termios);
     struct termios raw = orig_termios;
@@ -89,7 +89,9 @@ std::string terminal_raw_mode::read_line() {
             std::cout << "\r\n" <<std::flush;
             cmd_pos = 0;
             cursor_pos.x = 1;
-            history::save(line);
+            if (!line.empty()) {
+                history::save(line);
+            }
             return line;
         }
 
@@ -147,14 +149,28 @@ std::string terminal_raw_mode::read_line() {
         if (state == sequence_states::CSI) {
             state = sequence_states::NONE;
 
+            auto apply_history = [&](const std::optional<std::string>& history_line) {
+                if (history_line) {
+                    line = *history_line;
+                    cmd_pos = line.length();
+                    const size_t width = ws.ws_col > 0 ? ws.ws_col : 80;
+                    for (size_t i = 0; i < cmd_pos; i++) {
+                        if ((1 + i + 1) % width == 0) {
+                            ansi::move_line(ansi::DOWN);
+                        } else {
+                            ansi::move_cursor(ansi::RIGHT);
+                        }
+                    }
+                    cursor_pos.x = (1 + cmd_pos) % width;
+                }
+            };
+
             switch (static_cast<arrow_key>(byte)) {
                 case arrow_key::UP:
-                    history::next();
-                    history::display();
+                    apply_history(history::next());
                     break;
                 case arrow_key::DOWN:
-                    history::previous();
-                    history::display();
+                    apply_history(history::previous());
                     break;
                 case arrow_key::RIGHT: {
                     if (cmd_pos < line.length()) {

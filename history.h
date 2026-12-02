@@ -4,18 +4,19 @@
 
 #ifndef PIGEONCLI_HISTORY_H
 #define PIGEONCLI_HISTORY_H
+#include <optional>
 #include <string>
 
 namespace history {
-    void display();
+    std::string display();
     void reset();
-    void next();
-    void previous();
-    void open_read();
+    std::optional<std::string> next();
+    std::optional<std::string> previous();
     void open_write();
     void close();
     void save_file();
     void save(const std::string& line);
+    void sync_file();
 }
 
 

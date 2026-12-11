@@ -15,7 +15,7 @@
 #include "terminal.h"
 namespace debug {
 
-    void show_var(int pos, auto var) {
+    void show_var(const int pos, auto var) {
         ansi::move_cursor(ansi::cursor_action::SAVE);
         ansi::move_cursor(pos, 20);
         std::cout<<"    "<<std::flush;
@@ -23,7 +23,7 @@ namespace debug {
         std::cout<<var<<std::flush;
         ansi::move_cursor(ansi::cursor_action::LOAD);
     }
-    void show_var(int pos, auto var, std::string desc) {
+    void show_var(const int pos, auto var, const std::string& desc) {
         ansi::move_cursor(ansi::cursor_action::SAVE);
         ansi::move_cursor(pos, 20);
         std::cout<<"    "<<std::flush;

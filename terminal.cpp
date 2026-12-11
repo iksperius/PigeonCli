@@ -92,6 +92,7 @@ std::string terminal_raw_mode::read_line() {
             if (!line.empty()) {
                 history::save(line);
             }
+            history::resetIndex();
             return line;
         }
 

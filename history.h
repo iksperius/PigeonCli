@@ -8,8 +8,9 @@
 #include <string>
 
 namespace history {
-    std::string display();
-    void reset();
+    std::string display(int indexChange);
+    void clearHistory();
+    void resetIndex();
     std::optional<std::string> next();
     std::optional<std::string> previous();
     void open_write();

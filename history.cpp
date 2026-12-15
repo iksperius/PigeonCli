@@ -22,8 +22,10 @@ static std::deque<std::string> history_list;
 namespace history {
     std::string display(int indexChange) {
         index += indexChange;
+        //debug
         debug::show_var(7,history_list.size(),"history size");
         debug::show_var(6,index,"index");
+
         ansi::move_cursor(ansi::SAVE);
         ansi::beginning_of_line();
         std::cout<<">"<<std::flush;
@@ -35,6 +37,8 @@ namespace history {
         winsize ws = get_ws();
         ansi::clear_from_cur_pos();
         std::string cmd;
+
+        //display current command
         for (size_t i = 0; i < history_list[index].length(); i++) {
             if (i != cmd_pos && (prompt_len + i) % ws.ws_col == 0) {
                 ansi::move_line(ansi::DOWN);
@@ -53,12 +57,16 @@ namespace history {
     void resetIndex() {
         index = -1;
     };
+
+    //optional and indexChange is used so that we can track change of index in terminal.cpp file
+    //displaying index + 1 command from history
     std::optional<std::string> next() {
         if (index < static_cast<int>(history_list.size()) -1) {
             return display(1);
         }
         return std::nullopt;
     };
+    //displaying index - 1 command from history
     std::optional<std::string> previous() {
         if (index >= 1) {
             return display(-1);
@@ -66,8 +74,8 @@ namespace history {
         return std::nullopt;
     };
 
+    //loads history file to history_list
     void sync_file() {
-        //loading file to map
         char *home = getenv("HOME");
         if (home == nullptr) {
             std::cout << "Can't open file" << std::endl;
@@ -76,7 +84,6 @@ namespace history {
         infile.open(temp_file_location.c_str());
         std::string line;
         if (infile.is_open()) {
-            // history_list.push_front("TESTOWY TEKST");
             while (std::getline(infile, line)) {
                 history_list.push_front(line);
             }
@@ -84,8 +91,8 @@ namespace history {
         infile.close();
     }
 
+    //saves history_list to file
     void save(const std::string& line){
-        // history_list.pop_front();
         debug::show_var(6,index,"index");
         char *home = getenv("HOME");
         if (home == nullptr) {
@@ -95,6 +102,8 @@ namespace history {
         temp_file_location = static_cast<std::string>(home) + "/.config/PigeonCli/saved_history.tmp";
         std::filesystem::create_directories(std::filesystem::path(file_location).parent_path());
 
+
+        //sync current file to history_list
         history_list.clear();
         std::ifstream infile(file_location);
         if (infile.is_open()) {
@@ -103,9 +112,11 @@ namespace history {
                 history_list.push_back(ln);
             }
         }
+        //push current line
         history_list.push_back(line);
         infile.close();
 
+        //write file
         std::ofstream temp_outfile(temp_file_location, std::ios::trunc);
         for (const auto& cmd : history_list) {
             temp_outfile << cmd << std::endl;
@@ -113,33 +124,4 @@ namespace history {
         temp_outfile.close();
         std::filesystem::rename(temp_file_location, file_location);
     }
-
-    //initial sync file -> memory
-    // void save(){
-    //     // history_list.pop_front();
-    //     char *home = getenv("HOME");
-    //     if (home == nullptr) {
-    //         std::cout << "Can't open file" << std::endl;
-    //     }
-    //     std::string file_location = static_cast<std::string>(home) + "/.config/PigeonCli/saved_history";
-    //     temp_file_location = static_cast<std::string>(home) + "/.config/PigeonCli/saved_history.tmp";
-    //     std::filesystem::create_directories(std::filesystem::path(file_location).parent_path());
-    //
-    //     history_list.clear();
-    //     std::ifstream infile(file_location);
-    //     if (infile.is_open()) {
-    //         std::string ln;
-    //         while (getline(infile, ln)) {
-    //             history_list.push_back(ln);
-    //         }
-    //     }
-    //     infile.close();
-    //
-    //     std::ofstream temp_outfile(temp_file_location, std::ios::trunc);
-    //     for (const auto& cmd : history_list) {
-    //         temp_outfile << cmd << std::endl;
-    //     }
-    //     temp_outfile.close();
-    //     std::filesystem::rename(temp_file_location, file_location);
-    // }
 }

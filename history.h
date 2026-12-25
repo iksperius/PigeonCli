@@ -8,7 +8,7 @@
 #include <string>
 
 namespace history {
-    std::string display(int indexChange);
+    std::string display(const std::string& text);
     void clearHistory();
     void resetIndex();
     std::optional<std::string> next(const std::string& line);

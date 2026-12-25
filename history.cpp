@@ -21,8 +21,8 @@ std::ofstream outfile;
 std::ifstream infile;
 static std::deque<std::string> history_list;
 namespace history {
-    std::string display(int indexChange) {
-        index += indexChange;
+    std::string display(const std::string& text) {
+        // index += indexChange;
         //debug
         debug::show_var(7,history_list.size(),"history size");
         debug::show_var(6,index,"index");
@@ -30,8 +30,6 @@ namespace history {
         ansi::move_cursor(ansi::SAVE);
         ansi::beginning_of_line();
         std::cout<<">"<<std::flush;
-        history_list.clear();
-        sync_file();
 
         size_t cmd_pos = get_cmd_pos();
         size_t prompt_len = 1;
@@ -42,13 +40,13 @@ namespace history {
 
 
         //display current command
-        for (size_t i = 0; i < history_list[index].length(); i++) {
+        for (size_t i = 0; i < text.length(); i++) {
             if (i != cmd_pos && (prompt_len + i) % ws.ws_col == 0) {
                 ansi::move_line(ansi::DOWN);
             }
             prompt_len += 1;
-            cmd+=history_list[index][i];
-            std::cout << history_list[index][i];
+            cmd+=text[i];
+            std::cout << text[i];
         }
         ansi::move_cursor(ansi::LOAD);
         return cmd;
@@ -79,7 +77,8 @@ namespace history {
             search_prefix = line;
         }
         if (auto match = find_match(index + 1, 1)) {
-            return display(*match - index);
+            index += *match - index;
+            return display(history_list[index]);
         }
         return std::nullopt;
     };
@@ -89,7 +88,8 @@ namespace history {
             return std::nullopt;
         }
         if (auto match = find_match(index - 1, -1)) {
-            return display(*match - index);
+            index += *match - index;
+            return display(history_list[index]);
         }
         // if (index >= 0) {
         //     return display();

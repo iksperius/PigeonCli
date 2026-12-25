@@ -111,6 +111,7 @@ std::string terminal_raw_mode::read_line() {
                 cmd_pos--;
                 cursor_pos.x--;
                 line.erase(cmd_pos,1);
+                history::resetIndex();
                 ansi::clear_from_cur_pos();
                 ansi::move_cursor(ansi::cursor_action::SAVE);
                 for (size_t i = cmd_pos; i < line.length(); i++) {
@@ -127,6 +128,8 @@ std::string terminal_raw_mode::read_line() {
             state = sequence_states::SEQUENCE;
             continue;
         }
+
+
         //state handling
         if (state == sequence_states::SEQUENCE) {
             switch (byte) {
@@ -217,6 +220,7 @@ std::string terminal_raw_mode::read_line() {
 
         // insert typed character into the buffer
         line.insert(cmd_pos, 1, byte);
+        history::resetIndex();
         constexpr size_t prompt_len = 1;
         const size_t width = ws.ws_col > 0 ? ws.ws_col : 80;
         // redraw everything from the new character to the end of the line

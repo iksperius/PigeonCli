@@ -91,9 +91,10 @@ namespace history {
             index += *match - index;
             return display(history_list[index]);
         }
-        // if (index >= 0) {
-        //     return display();
-        // }
+        if (index >= 0) {
+            index = -1;
+            return display(search_prefix);
+        }
         return std::nullopt;
     };
 

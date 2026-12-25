@@ -11,8 +11,8 @@ namespace history {
     std::string display(int indexChange);
     void clearHistory();
     void resetIndex();
-    std::optional<std::string> next();
-    std::optional<std::string> previous();
+    std::optional<std::string> next(const std::string& line);
+    std::optional<std::string> previous(const std::string& line);
     void open_write();
     void close();
     void save_file();

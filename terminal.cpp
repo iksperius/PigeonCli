@@ -168,10 +168,10 @@ std::string terminal_raw_mode::read_line() {
 
             switch (static_cast<arrow_key>(byte)) {
                 case arrow_key::UP:
-                    apply_history(history::next());
+                    apply_history(history::next(line));
                     break;
                 case arrow_key::DOWN:
-                    apply_history(history::previous());
+                    apply_history(history::previous(line));
                     break;
                 case arrow_key::RIGHT: {
                     if (cmd_pos < line.length()) {

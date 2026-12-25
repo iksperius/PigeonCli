@@ -14,6 +14,7 @@
 #include "terminal.h"
 
 static int index = -1;
+static std::string search_prefix;
 std::string file_location;
 std::string temp_file_location;
 std::ofstream outfile;
@@ -38,6 +39,8 @@ namespace history {
         ansi::clear_from_cur_pos();
         std::string cmd;
 
+
+
         //display current command
         for (size_t i = 0; i < history_list[index].length(); i++) {
             if (i != cmd_pos && (prompt_len + i) % ws.ws_col == 0) {
@@ -58,19 +61,39 @@ namespace history {
         index = -1;
     };
 
+    //finds the nearest history index matching search_prefix starting at `start` moving by `step` (+1 or -1).
+    static std::optional<int> find_match(int start, int step) {
+        const int size = static_cast<int>(history_list.size());
+        for (int i = start; i >= 0 && i < size; i += step) {
+            if (history_list[i].starts_with(search_prefix)) {
+                return i;
+            }
+        }
+        return std::nullopt;
+    }
+
     //optional and indexChange is used so that we can track change of index in terminal.cpp file
-    //displaying index + 1 command from history
-    std::optional<std::string> next() {
-        if (index < static_cast<int>(history_list.size()) -1) {
-            return display(1);
+    //displaying next matching command from history (older)
+    std::optional<std::string> next(const std::string& line) {
+        if (index == -1) {
+            search_prefix = line;
+        }
+        if (auto match = find_match(index + 1, 1)) {
+            return display(*match - index);
         }
         return std::nullopt;
     };
-    //displaying index - 1 command from history
-    std::optional<std::string> previous() {
-        if (index >= 1) {
-            return display(-1);
+    //displaying previous matching command from history (newer)
+    std::optional<std::string> previous(const std::string& line) {
+        if (index == -1) {
+            return std::nullopt;
         }
+        if (auto match = find_match(index - 1, -1)) {
+            return display(*match - index);
+        }
+        // if (index >= 0) {
+        //     return display();
+        // }
         return std::nullopt;
     };
 
@@ -123,5 +146,8 @@ namespace history {
         }
         temp_outfile.close();
         std::filesystem::rename(temp_file_location, file_location);
+        // Keep in-memory history_list in newest-first order for next/previous search
+        history_list.clear();
+        sync_file();
     }
 }

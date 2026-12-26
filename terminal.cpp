@@ -67,6 +67,43 @@ void set_cursor_pos(const CursorPos pos) {
 winsize get_ws() {
     return ws;
 }
+
+static std::string handleEnter(const std::string& cmd) {
+    std::cout << "\r\n" <<std::flush;
+    cmd_pos = 0;
+    set_cursor_pos(CursorPos{1,0});
+    if (!cmd.empty()) {
+        history::save(cmd);
+    }
+    history::resetIndex();
+    return cmd;
+}
+
+static void handleBackspace(std::string& cmd) {
+    if (cursor_pos.x == 0) {
+        ansi::move_line(ansi::UP);
+        cursor_pos.x = ws.ws_col;
+        std::cout << " " << std::flush;
+    }
+    else {
+        // moves back cursor, prints ' ' and moves back cursor again
+        std::cout << "\b \b" << std::flush;
+    }
+    cmd_pos--;
+    cursor_pos.x--;
+    cmd.erase(cmd_pos,1);
+    history::resetIndex();
+    ansi::clear_from_cur_pos();
+    ansi::move_cursor(ansi::cursor_action::SAVE);
+    for (size_t i = cmd_pos; i < cmd.length(); i++) {
+        if (i == ws.ws_col) {
+            ansi::move_line(ansi::DOWN);
+        }
+        std::cout << cmd[i] <<std::flush;
+    }
+    ansi::move_cursor(ansi::cursor_action::LOAD);
+}
+
 std::string terminal_raw_mode::read_line() {
     std::string line;
     char byte;
@@ -86,41 +123,13 @@ std::string terminal_raw_mode::read_line() {
 
         //enter sends either \n or \r
         if (byte == '\n' || byte == '\r') {
-            std::cout << "\r\n" <<std::flush;
-            cmd_pos = 0;
-            cursor_pos.x = 1;
-            if (!line.empty()) {
-                history::save(line);
-            }
-            history::resetIndex();
-            return line;
+            return handleEnter(line);
         }
 
         //backspace sends either code 127 or \b
         if (byte == '\b' || byte == 127) {
             if (cmd_pos != 0) {
-                if (cursor_pos.x == 0) {
-                    ansi::move_line(ansi::UP);
-                    cursor_pos.x = ws.ws_col;
-                    std::cout << " " << std::flush;
-                }
-                else {
-                    // moves back cursor, prints ' ' and moves back cursor again
-                    std::cout << "\b \b" << std::flush;
-                }
-                cmd_pos--;
-                cursor_pos.x--;
-                line.erase(cmd_pos,1);
-                history::resetIndex();
-                ansi::clear_from_cur_pos();
-                ansi::move_cursor(ansi::cursor_action::SAVE);
-                for (size_t i = cmd_pos; i < line.length(); i++) {
-                    if (i == ws.ws_col) {
-                        ansi::move_line(ansi::DOWN);
-                    }
-                    std::cout << line[i] <<std::flush;
-                }
-                ansi::move_cursor(ansi::cursor_action::LOAD);
+                handleBackspace(line);
             }
             continue;
         }

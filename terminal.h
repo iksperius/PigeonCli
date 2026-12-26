@@ -8,9 +8,12 @@
 
 
 #include <array>
+#include <iostream>
 #include <string>
 #include <termios.h>
 #include <sys/ioctl.h>
+
+#include "history.h"
 
 class terminal_raw_mode {
 private:
@@ -29,7 +32,5 @@ struct CursorPos {
 CursorPos get_cursor_pos();
 size_t get_cmd_pos();
 void set_cursor_pos(CursorPos pos);
-
 winsize get_ws();
-
 #endif //PIGEONCLI_TERMINAL_H
